@@ -1,0 +1,558 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Соцсети — аналитика</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght,SHRP@300..800,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="night-glass.css">
+<style>
+/* Дашборд соцсетей. Данные — data.js (window.SOCIAL), собирает ~/.claude/scripts/social-stats/build_data.py из таблицы Кости. */
+:root{ --tg:#3987e5; --yt:#d95926; --ig:#199e70; --tt:#c98500; --surf:#101014 }
+h1{font-size:clamp(38px,6.4vw,72px); max-width:18ch}
+.seg{display:inline-flex; gap:2px; padding:3px; border-radius:999px; background:rgba(255,255,255,.06); border:1px solid var(--line); flex-wrap:wrap}
+.seg button{font:400 14px/1 var(--font); color:var(--ink2); background:none; border:0; padding:9px 14px; border-radius:999px; cursor:pointer}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed=true]{color:var(--ink); background:var(--glass-hi); font-weight:500}
+.nav .seg{background:none; border:0; padding:0}
+.fbar{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; padding:12px 14px; border-radius:22px}
+.fbar .grp{display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.fbar .cap{font:500 11px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink3)}
+.netbtn{--c:var(--accent); display:inline-flex; align-items:center; gap:7px; font:400 14px/1 var(--font); color:var(--ink2); padding:8px 12px; border-radius:999px;
+  background:none; border:1px solid var(--line); cursor:pointer}
+.netbtn i{width:9px; height:9px; border-radius:2px; background:var(--c); opacity:.35}
+.netbtn[aria-pressed=true]{color:var(--ink); border-color:color-mix(in srgb, var(--c) 55%, transparent); background:color-mix(in srgb, var(--c) 12%, transparent)}
+.netbtn[aria-pressed=true] i{opacity:1}
+select,input[type=search]{font:400 14px/1 var(--font); color:var(--ink); background:rgba(255,255,255,.06); border:1px solid var(--line); border-radius:999px; padding:9px 14px}
+select option{background:#16161b}
+input[type=search]{min-width:0; width:min(100%,280px)}
+#stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}
+#stats .stat .n{font-size:clamp(28px,2.9vw,38px); white-space:nowrap}
+.stat .d{font-size:13px; color:var(--ink2); font-variant-numeric:tabular-nums}
+.stat .d b{font-weight:600}
+.up{color:var(--green)} .down{color:var(--red)}
+.aud{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr)); gap:14px}
+.acard{display:grid; gap:6px; padding:18px 20px; min-width:0}
+.acard .top{display:flex; align-items:center; gap:8px; font-size:14px; color:var(--ink2)}
+.acard .top i{width:10px; height:10px; border-radius:3px}
+.acard .top a{margin-left:auto; font-size:13px}
+.acard .n{font-weight:600; font-size:34px; line-height:1.1; letter-spacing:-.02em; font-variant-numeric:tabular-nums}
+.acard .s{font-size:13px; color:var(--ink2)}
+.acard svg{width:100%; height:34px; display:block}
+.ccard{padding:18px 18px 14px; display:grid; gap:12px; min-width:0}
+.chead{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between}
+.chead h3{font-size:17px}
+.legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:13px; color:var(--ink2)}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.legend svg{width:12px; height:12px}
+.chart{position:relative; width:100%}
+.chart svg{display:block; width:100%; overflow:visible}
+.chart text{font:400 11px var(--mono); fill:var(--ink3)}
+.note{font-size:13.5px; color:var(--ink2); max-width:80ch}
+.tip{position:fixed; z-index:50; pointer-events:none; min-width:150px; max-width:300px; padding:10px 12px; border-radius:14px;
+  background:rgba(22,22,28,.92); border:1px solid var(--edge); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px);
+  box-shadow:0 18px 50px rgba(0,0,0,.6); font-size:13px; display:none}
+.tip .h{color:var(--ink2); margin-bottom:6px; font-size:12.5px}
+.tip .t{color:var(--ink); margin-bottom:6px; line-height:1.35}
+.tip .r{display:grid; grid-template-columns:14px 1fr auto; gap:8px; align-items:center; line-height:1.6}
+.tip .r i{height:2px; border-radius:2px}
+.tip .r b{font-weight:600; color:var(--ink); font-variant-numeric:tabular-nums; text-align:right}
+.tip .r span{color:var(--ink2)}
+.tip .f{color:var(--ink3); margin-top:6px; font-size:12px}
+.tbl table{font-size:14px}
+.tbl th{cursor:default; white-space:nowrap}
+.tbl th[data-k]{cursor:pointer}
+.tbl th[data-k]:hover{color:var(--ink2)}
+.tbl th.on{color:var(--accent)}
+.tbl td{padding:10px 14px}
+.tbl td.title{max-width:380px}
+.tbl td.title a{color:var(--ink); text-decoration:none; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden}
+.tbl td.title a:hover{color:var(--accent)}
+.tag{display:inline-flex; align-items:center; gap:6px; white-space:nowrap; color:var(--ink2)}
+.tag i{width:8px; height:8px; border-radius:2px}
+.minibar{display:flex; align-items:center; gap:8px; justify-content:flex-end}
+.minibar i{display:block; height:6px; border-radius:3px; min-width:2px}
+.hit{color:var(--ink); font-weight:600}
+.more{justify-self:center}
+.empty{padding:28px; text-align:center; color:var(--ink2)}
+.tbar{display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between}
+.foot p+p{margin-top:6px}
+.duo.even{grid-template-columns:1fr 1fr}
+@media (max-width:760px){ .nav{padding-left:14px} .hide-sm{display:none} .duo.even{grid-template-columns:1fr}
+  #stats,#igStats{grid-template-columns:1fr 1fr} #stats .stat:last-child{grid-column:1/-1} .stat{padding:16px} }
+</style>
+</head>
+<body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-sheet" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.5h17M3.5 15h17M9.5 9.5v11"/></g></symbol>
+</svg>
+<div class="tip" id="tip" role="status"></div>
+
+<div class="page">
+  <nav class="nav glass">
+    <a class="logo" href="#top"><i></i>Соцсети</a>
+    <span class="seg" id="projSeg" role="group" aria-label="Проект"></span>
+    <a class="btn gl hide-sm" id="sheetLink" href="#" target="_blank" rel="noopener" style="padding:10px 16px;font-size:14px"><svg width="16" height="16"><use href="#i-sheet"/></svg>Таблица</a>
+  </nav>
+
+  <header class="hero" id="top">
+    <p class="label" id="updLabel">Аналитика</p>
+    <h1>Соцсети <strong id="projName"></strong></h1>
+    <p class="lede">Публикации, просмотры и вовлечение по Telegram, YouTube, Instagram и TikTok. Фильтры ниже меняют все цифры на странице.</p>
+  </header>
+
+  <div class="fbar glass" role="group" aria-label="Фильтры">
+    <div class="grp"><span class="cap">Период</span><span class="seg" id="daysSeg"></span></div>
+    <div class="grp"><span class="cap">Сети</span><span id="netBtns" class="grp"></span></div>
+    <div class="grp"><span class="cap">Формат</span><select id="fmtSel" aria-label="Формат"></select></div>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <section class="section" id="s-aud">
+    <p class="label">Аудитория</p>
+    <h2>Подписчики <strong>по сетям</strong></h2>
+    <div class="aud" id="aud"></div>
+    <p class="note">Подписчиков соцсети задним числом не отдают. Замеры копятся с 09.08.2026, поэтому прирост виден только с этой даты.</p>
+  </section>
+
+  <section class="section" id="s-trend">
+    <p class="label">Динамика</p>
+    <h2>Что выходило <strong>и сколько набрало</strong></h2>
+    <div class="ccard glass">
+      <div class="chead">
+        <span class="seg" id="metricSeg"></span>
+        <div class="legend" id="trendLegend"></div>
+      </div>
+      <div class="chart" id="trend"></div>
+      <p class="note" id="trendNote"></p>
+    </div>
+  </section>
+
+  <section class="section" id="s-scatter">
+    <p class="label">Каждая публикация</p>
+    <h2>Выстрелы <strong>и обычный фон</strong></h2>
+    <div class="ccard glass">
+      <div class="chead"><h3>Просмотры каждой публикации</h3><div class="legend" id="scLegend"></div></div>
+      <div class="chart" id="scatter"></div>
+      <p class="note">Точка — публикация, высота — просмотры (шкала логарифмическая: каждая линия сетки — в 10 раз больше). Пунктир — медиана сети, то есть обычный результат. Обведённые точки — выстрелы, вдвое выше медианы. Нажмите на точку, чтобы открыть публикацию.</p>
+    </div>
+  </section>
+
+  <section class="section" id="s-works">
+    <p class="label">Разбор</p>
+    <h2>Что <strong>работает</strong></h2>
+    <div class="glass tbl"><table id="worksTbl"></table></div>
+    <div class="ccard glass">
+      <div class="chead"><h3>День недели: во сколько раз выше обычного</h3></div>
+      <div class="chart" id="weekday"></div>
+      <p class="note">Каждая публикация делится на медиану своей сети и формата, потом по дням недели берётся медиана. 1,0× — обычный день. Так Telegram и Instagram можно сравнивать, хотя просмотры у них разного масштаба.</p>
+    </div>
+  </section>
+
+  <section class="section" id="s-ig">
+    <p class="label">Instagram</p>
+    <h2>Сторис <strong>и посты</strong></h2>
+    <div class="stats" id="igStats"></div>
+    <div class="duo even">
+      <div class="ccard glass"><div class="chead"><h3>Средний охват сторис, по неделям</h3></div><div class="chart" id="igSt"></div></div>
+      <div class="ccard glass"><div class="chead"><h3>Средний охват постов, по неделям</h3></div><div class="chart" id="igPo"></div></div>
+    </div>
+    <p class="note">Для Instagram считается охват, то есть уникальные люди, а не просмотры с повторами. Досматриваемость сторис собирается с 06.10.2026.</p>
+  </section>
+
+  <section class="section" id="s-lib">
+    <p class="label">Библиотека</p>
+    <div class="tbar"><h2>Все <strong>публикации</strong></h2><input type="search" id="q" placeholder="Поиск по тексту" aria-label="Поиск по тексту"></div>
+    <div class="glass tbl"><table id="libTbl"></table></div>
+    <button class="btn gl more" id="moreBtn" type="button">Показать ещё</button>
+  </section>
+
+  <footer class="foot" id="foot"></footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+(() => {
+const D = window.SOCIAL;
+const NETS = ["Telegram", "YouTube", "Instagram", "TikTok"];
+const COL = {Telegram: "var(--tg)", YouTube: "var(--yt)", Instagram: "var(--ig)", TikTok: "var(--tt)"};
+const HEX = {Telegram: "#3987e5", YouTube: "#d95926", Instagram: "#199e70", TikTok: "#c98500"};
+const DAYS = [[7, "7 дн."], [30, "30 дн."], [90, "90 дн."], [180, "180 дн."], [365, "Год"], [0, "Всё"]];
+const METRICS = [["v", "Просмотры"], ["n", "Публикации"], ["e", "Вовлечение"]];
+const WD = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, kids = []) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) { if (k === "style") e.style.cssText = v; else if (k in e) e[k] = v; else e.setAttribute(k, v); } for (const c of [].concat(kids)) if (c != null) e.append(c); return e; };
+
+// ── состояние (последний выбор помнится в браузере) ──
+const st = {p: 0, days: 90, nets: NETS.slice(), fmt: "all", metric: "v", sort: "d", dir: -1, q: "", limit: 30};
+try { Object.assign(st, JSON.parse(localStorage.getItem("social-dash") || "{}"), {q: "", limit: 30}); } catch (e) {}
+const save = () => { try { localStorage.setItem("social-dash", JSON.stringify({p: st.p, days: st.days, nets: st.nets, fmt: st.fmt, metric: st.metric, sort: st.sort, dir: st.dir})); } catch (e) {} };
+if (!D.projects[st.p]) st.p = 0;
+
+// ── числа и даты ──
+const nf = new Intl.NumberFormat("ru-RU");
+const N = v => v == null ? "—" : nf.format(Math.round(v));
+const K = v => v == null ? "—" : v >= 1e6 ? (v / 1e6).toFixed(1).replace(".", ",") + " млн" : v >= 1e4 ? Math.round(v / 1e3) + " тыс." : nf.format(Math.round(v));
+const P = (v, d = 1) => v == null || !isFinite(v) ? "—" : (v * 100).toFixed(d).replace(".", ",") + "%";
+const X = v => v == null || !isFinite(v) ? "—" : v.toFixed(1).replace(".", ",") + "×";
+const today = new Date().toLocaleDateString("sv");
+const addDays = (iso, n) => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const ddmm = iso => iso.slice(8, 10) + "." + iso.slice(5, 7);
+const ddmmyy = iso => ddmm(iso) + "." + iso.slice(2, 4);
+const MON = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+const monLabel = iso => MON[+iso.slice(5, 7) - 1] + " " + iso.slice(2, 4);
+const weekStart = iso => { const d = new Date(iso + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() - (d.getUTCDay() + 6) % 7); return d.toISOString().slice(0, 10); };
+const median = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const sum = a => a.reduce((s, v) => s + (v || 0), 0);
+const eng = x => (x.re || 0) + (x.co || 0) + (x.sh || 0);
+const hasEng = x => x.re != null || x.co != null;
+const grp = x => x.net + (x.fmt === "сторис" ? "·s" : "·p");
+
+const proj = () => D.projects[st.p];
+function range() {
+  const all = proj().posts.map(x => x.d).sort();
+  const end = today, start = st.days ? addDays(end, -st.days + 1) : (all[0] || end);
+  return {start, end, pStart: st.days ? addDays(start, -st.days) : null, pEnd: st.days ? addDays(start, -1) : null};
+}
+const pick = (s, e) => proj().posts.filter(x => st.nets.includes(x.net) && (st.fmt === "all" || x.fmt === st.fmt) && x.d >= s && x.d <= e);
+const netsInProj = () => NETS.filter(n => proj().posts.some(x => x.net === n) || proj().weeks.some(w => w.net === n));
+
+// ── подсказка ──
+const tip = $("tip");
+function showTip(ev, head, rows, title, foot) {
+  tip.replaceChildren();
+  if (head) tip.append(el("div", {className: "h", textContent: head}));
+  if (title) tip.append(el("div", {className: "t", textContent: title}));
+  for (const r of rows) tip.append(el("div", {className: "r"}, [el("i", {style: "background:" + (r.c || "transparent")}), el("span", {textContent: r.l}), el("b", {textContent: r.v})]));
+  if (foot) tip.append(el("div", {className: "f", textContent: foot}));
+  tip.style.display = "block";
+  const w = tip.offsetWidth, h = tip.offsetHeight;
+  let x = ev.clientX + 16, y = ev.clientY + 16;
+  if (x + w > innerWidth - 8) x = ev.clientX - w - 16;
+  if (y + h > innerHeight - 8) y = ev.clientY - h - 16;
+  tip.style.left = Math.max(8, x) + "px"; tip.style.top = Math.max(8, y) + "px";
+}
+const hideTip = () => { tip.style.display = "none"; };
+
+// ── оси ──
+function niceTicks(max, n = 4) {
+  if (!(max > 0)) return [0, 1];
+  const raw = max / n, p = 10 ** Math.floor(Math.log10(raw)), st_ = [1, 2, 2.5, 5, 10].find(m => m * p >= raw) * p, out = [];
+  for (let v = 0; v < max + st_ * 1e-9; v += st_) out.push(+v.toFixed(6));
+  if (out[out.length - 1] < max) out.push(out[out.length - 1] + st_);
+  return out;
+}
+const svgNS = "http://www.w3.org/2000/svg";
+const S = (tag, attrs = {}) => { const e = document.createElementNS(svgNS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+const topRound = (x, y, w, h, r) => { r = Math.min(r, w / 2, h); return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`; };
+function shape(net, x, y, r) {
+  if (net === "YouTube") return S("rect", {x: x - r * .85, y: y - r * .85, width: r * 1.7, height: r * 1.7, rx: 1.5});
+  if (net === "Instagram") return S("path", {d: `M${x},${y - r * 1.1}L${x + r},${y + r * .75}H${x - r}Z`});
+  if (net === "TikTok") return S("path", {d: `M${x},${y - r * 1.15}L${x + r * 1.05},${y}L${x},${y + r * 1.15}L${x - r * 1.05},${y}Z`});
+  return S("circle", {cx: x, cy: y, r});
+}
+function legendIcon(net, kind) {
+  const s = S("svg", {viewBox: "0 0 12 12"});
+  const m = kind === "shape" ? shape(net, 6, 6.4, 4.4) : S("rect", {x: 1, y: 1, width: 10, height: 10, rx: 2.5});
+  m.setAttribute("fill", HEX[net]); s.append(m); return s;
+}
+function legend(box, nets, kind) {
+  box.replaceChildren(...nets.map(n => el("span", {}, [legendIcon(n, kind), n])));
+}
+
+// ── шапка и фильтры ──
+function renderChrome() {
+  const p = proj();
+  $("projName").textContent = p.gen || p.name;
+  document.title = "Соцсети — " + p.name;
+  $("updLabel").textContent = "Аналитика · данные таблицы от " + D.updated.replace(/,.*/, "");
+  $("sheetLink").href = D.sheet;
+  $("projSeg").replaceChildren(...D.projects.map((q, i) => el("button", {type: "button", textContent: q.name, "aria-pressed": String(i === st.p), onclick: () => { st.p = i; st.fmt = "all"; st.limit = 30; save(); renderAll(); }})));
+  $("daysSeg").replaceChildren(...DAYS.map(([d, l]) => el("button", {type: "button", textContent: l, "aria-pressed": String(d === st.days), onclick: () => { st.days = d; st.limit = 30; save(); renderAll(); }})));
+  $("metricSeg").replaceChildren(...METRICS.map(([k, l]) => el("button", {type: "button", textContent: l, "aria-pressed": String(k === st.metric), onclick: () => { st.metric = k; save(); renderAll(); }})));
+  const nets = netsInProj();
+  $("netBtns").replaceChildren(...nets.map(n => el("button", {type: "button", className: "netbtn", style: "--c:" + COL[n], "aria-pressed": String(st.nets.includes(n)),
+    onclick: () => { st.nets = st.nets.includes(n) ? st.nets.filter(x => x !== n) : st.nets.concat(n); if (!st.nets.length) st.nets = [n]; st.limit = 30; save(); renderAll(); }}, [el("i"), n])));
+  const fmts = [...new Set(p.posts.filter(x => st.nets.includes(x.net)).map(x => x.fmt))].sort();
+  if (st.fmt !== "all" && !fmts.includes(st.fmt)) st.fmt = "all";
+  $("fmtSel").replaceChildren(el("option", {value: "all", textContent: "Все форматы"}), ...fmts.map(f => el("option", {value: f, textContent: f, selected: f === st.fmt})));
+  $("fmtSel").value = st.fmt;
+}
+$("fmtSel").onchange = e => { st.fmt = e.target.value; st.limit = 30; save(); renderAll(); };
+$("q").oninput = e => { st.q = e.target.value.trim().toLowerCase(); st.limit = 30; renderLib(); };
+$("moreBtn").onclick = () => { st.limit += 30; renderLib(); };
+
+// ── метрики ──
+function renderStats(cur, prev) {
+  const calc = a => { const withV = a.filter(x => x.v != null), withE = withV.filter(hasEng);
+    return {n: a.length, v: sum(withV.map(x => x.v)), med: median(withV.map(x => x.v)), e: sum(a.map(eng)), err: sum(withE.map(x => x.v)) ? sum(withE.map(eng)) / sum(withE.map(x => x.v)) : null}; };
+  const c = calc(cur), p = prev ? calc(prev) : null;
+  const delta = (a, b, isPct) => {
+    if (!p || b == null || a == null || (!isPct && !b)) return el("span", {className: "d", textContent: st.days ? "нет данных для сравнения" : "за всё время"});
+    const r = isPct ? (a - b) * 100 : (a / b - 1) * 100, up = r >= 0;
+    return el("span", {className: "d"}, [el("b", {className: up ? "up" : "down", textContent: (up ? "▲ +" : "▼ ") + r.toFixed(isPct ? 1 : 0).replace(".", ",") + (isPct ? " п.п." : "%")}), " к прошлым " + st.days + " дн."]);
+  };
+  const tile = (k, n, u, d, c_) => el("div", {className: "stat glass", style: "--c:var(--" + c_ + ")"}, [el("span", {className: "k", textContent: k}), el("span", {className: "n", textContent: n}), el("span", {className: "u", textContent: u}), d]);
+  $("stats").replaceChildren(
+    tile("Публикаций", N(c.n), "за период", delta(c.n, p && p.n), "cyan"),
+    tile("Просмотры", K(c.v), "всего у этих публикаций", delta(c.v, p && p.v), "blue"),
+    tile("Обычный пост", K(c.med), "медиана просмотров", delta(c.med, p && p.med), "indigo"),
+    tile("Вовлечение", K(c.e), "реакции, комменты, репосты", delta(c.e, p && p.e), "pink"),
+    tile("ERR", P(c.err), "вовлечение ÷ просмотры", delta(c.err, p && p.err, true), "orange"));
+}
+
+// ── аудитория ──
+function renderAudience(r) {
+  const p = proj(), cards = [];
+  for (const n of netsInProj().filter(n => st.nets.includes(n))) {
+    const rows = p.weeks.filter(w => w.net === n && w.subs != null).sort((a, b) => a.to < b.to ? -1 : 1);
+    const last = rows[rows.length - 1];
+    const base = rows.filter(w => w.to < r.start).pop() || rows.find(w => w.to >= r.start);
+    const d = last && base && base !== last ? last.subs - base.subs : null;
+    const spark = S("svg", {viewBox: "0 0 200 34", preserveAspectRatio: "none", "aria-hidden": "true"});
+    if (rows.length > 1) {
+      const lo = Math.min(...rows.map(w => w.subs)), hi = Math.max(...rows.map(w => w.subs)), span = hi - lo || 1;
+      const pts = rows.map((w, i) => [i / (rows.length - 1) * 196 + 2, 30 - (w.subs - lo) / span * 26]);
+      spark.append(S("path", {d: "M" + pts.map(q => q.join(",")).join("L"), fill: "none", stroke: HEX[n], "stroke-width": 2, "vector-effect": "non-scaling-stroke", "stroke-linejoin": "round"}));
+    }
+    const link = p.links[n] ? el("a", {href: p.links[n], target: "_blank", rel: "noopener", textContent: "открыть"}) : null;
+    cards.push(el("div", {className: "acard glass"}, [
+      el("div", {className: "top"}, [el("i", {style: "background:" + COL[n]}), n, link]),
+      el("div", {className: "n", textContent: last ? N(last.subs) : "—"}),
+      el("div", {className: "s", textContent: last ? (d != null ? (d >= 0 ? "+" : "") + N(d) + " с " + ddmmyy(base.to) : "замер на " + ddmmyy(last.to)) : "замеров подписчиков нет"}),
+      spark]));
+  }
+  $("aud").replaceChildren(...cards);
+  $("s-aud").hidden = !cards.length;
+}
+
+// ── динамика: столбики по неделям/месяцам ──
+function renderTrend(cur, r) {
+  const box = $("trend"), W = Math.max(300, box.clientWidth), H = 260, m = {l: 52, r: 8, t: 10, b: 26};
+  const monthly = (st.days === 0 || st.days > 200);
+  const key = iso => monthly ? iso.slice(0, 7) + "-01" : weekStart(iso);
+  const buckets = []; let k = key(r.start);
+  while (k <= r.end) { buckets.push(k); k = monthly ? (() => { const d = new Date(k + "T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + 1); return d.toISOString().slice(0, 10); })() : addDays(k, 7); }
+  const nets = NETS.filter(n => st.nets.includes(n) && cur.some(x => x.net === n));
+  const val = x => st.metric === "v" ? (x.v || 0) : st.metric === "n" ? 1 : eng(x);
+  const data = buckets.map(b => { const o = {b}; for (const n of nets) o[n] = 0; return o; });
+  const idx = Object.fromEntries(buckets.map((b, i) => [b, i]));
+  for (const x of cur) { const i = idx[key(x.d)]; if (i != null && x.net in data[i]) data[i][x.net] += val(x); }
+  const totals = data.map(o => sum(nets.map(n => o[n])));
+  const ticks = niceTicks(Math.max(...totals, 0)), ymax = ticks[ticks.length - 1];
+  const svg = S("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Столбики по периодам"});
+  const y = v => m.t + (H - m.t - m.b) * (1 - v / ymax);
+  for (const t of ticks) {
+    svg.append(S("line", {x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: "rgba(255,255,255," + (t ? .07 : .18) + ")"}));
+    const tx = S("text", {x: m.l - 8, y: y(t) + 4, "text-anchor": "end"}); tx.textContent = K(t); svg.append(tx);
+  }
+  const bw = (W - m.l - m.r) / buckets.length, barW = Math.max(2, Math.min(38, bw - Math.max(2, bw * .28)));
+  const every = Math.ceil(buckets.length / Math.max(1, Math.floor((W - m.l) / 58)));
+  data.forEach((o, i) => {
+    const cx = m.l + bw * i + bw / 2, x0 = cx - barW / 2;
+    const g = S("g", {tabindex: 0});
+    const hit = S("rect", {x: m.l + bw * i, y: m.t, width: bw, height: H - m.t - m.b, fill: "transparent"});
+    g.append(hit);
+    let acc = 0; const segs = nets.filter(n => o[n] > 0);
+    segs.forEach((n, j) => {
+      const y1 = y(acc + o[n]), y0 = y(acc), h = Math.max(0, y0 - y1 - (j ? 2 : 0));
+      const seg = j === segs.length - 1 ? S("path", {d: topRound(x0, y1, barW, h, Math.min(4, barW / 2))}) : S("rect", {x: x0, y: y1, width: barW, height: h});
+      seg.setAttribute("fill", HEX[n]); g.append(seg); acc += o[n];
+    });
+    if (i % every === 0) { const tx = S("text", {x: cx, y: H - 8, "text-anchor": "middle"}); tx.textContent = monthly ? monLabel(o.b) : ddmm(o.b); svg.append(tx); }
+    const head = monthly ? monLabel(o.b) : "неделя с " + ddmmyy(o.b);
+    const show = ev => { hit.setAttribute("fill", "rgba(255,255,255,.05)"); showTip(ev, head, nets.map(n => ({c: HEX[n], l: n, v: N(o[n])})).concat(nets.length > 1 ? [{l: "всего", v: N(totals[i])}] : [])); };
+    g.addEventListener("pointermove", show);
+    g.addEventListener("focus", () => { const b = g.getBoundingClientRect(); show({clientX: b.right, clientY: b.top}); });
+    g.addEventListener("pointerleave", () => { hit.setAttribute("fill", "transparent"); hideTip(); });
+    g.addEventListener("blur", () => { hit.setAttribute("fill", "transparent"); hideTip(); });
+    svg.append(g);
+  });
+  box.replaceChildren(svg);
+  legend($("trendLegend"), nets, "rect");
+  const what = {v: "Просмотры", n: "Число публикаций", e: "Реакции, комментарии и репосты"}[st.metric];
+  $("trendNote").textContent = what + (monthly ? " по месяцам" : " по неделям") + " — по дате выхода публикации. Просмотры старых постов продолжают расти, поэтому свежие недели всегда ниже.";
+}
+
+// ── каждая публикация: точки ──
+function renderScatter(cur, r) {
+  const box = $("scatter"), W = Math.max(300, box.clientWidth), H = 300, m = {l: 52, r: 10, t: 12, b: 26};
+  const pts = cur.filter(x => x.v > 0);
+  const nets = NETS.filter(n => pts.some(x => x.net === n));
+  legend($("scLegend"), nets, "shape");
+  if (!pts.length) { box.replaceChildren(el("div", {className: "empty", textContent: "За этот период публикаций с просмотрами нет."})); return; }
+  const meds = {}; for (const g of new Set(pts.map(grp))) meds[g] = median(pts.filter(x => grp(x) === g).map(x => x.v));
+  const t0 = Date.parse(r.start), t1 = Date.parse(r.end) + 864e5;
+  const lo = Math.floor(Math.log10(Math.max(1, Math.min(...pts.map(x => x.v))))), hi = Math.ceil(Math.log10(Math.max(...pts.map(x => x.v)) * 1.05));
+  const X_ = d => m.l + (Date.parse(d) + 432e5 - t0) / (t1 - t0) * (W - m.l - m.r);
+  const Y_ = v => m.t + (H - m.t - m.b) * (1 - (Math.log10(v) - lo) / Math.max(1, hi - lo));
+  const svg = S("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Просмотры каждой публикации"});
+  for (let e = lo; e <= hi; e++) {
+    svg.append(S("line", {x1: m.l, x2: W - m.r, y1: Y_(10 ** e), y2: Y_(10 ** e), stroke: "rgba(255,255,255,.07)"}));
+    const tx = S("text", {x: m.l - 8, y: Y_(10 ** e) + 4, "text-anchor": "end"}); tx.textContent = K(10 ** e); svg.append(tx);
+  }
+  const span = (t1 - t0) / 864e5, nT = Math.max(2, Math.floor((W - m.l) / 70));
+  for (let i = 0; i <= nT; i++) { const d = new Date(t0 + (t1 - t0) * i / nT).toISOString().slice(0, 10); const tx = S("text", {x: X_(d), y: H - 8, "text-anchor": i === 0 ? "start" : i === nT ? "end" : "middle"}); tx.textContent = span > 400 ? monLabel(d) : ddmm(d); svg.append(tx); }
+  for (const n of nets) { const md = median(pts.filter(x => x.net === n && x.fmt !== "сторис").map(x => x.v)) || median(pts.filter(x => x.net === n).map(x => x.v)); if (md) svg.append(S("line", {x1: m.l, x2: W - m.r, y1: Y_(md), y2: Y_(md), stroke: HEX[n], "stroke-dasharray": "4 4", "stroke-width": 1, opacity: .75})); }
+  const P_ = pts.map(x => ({x, px: X_(x.d), py: Y_(x.v), hit: x.v >= 2 * meds[grp(x)]}));
+  P_.sort((a, b) => a.x.v - b.x.v);
+  for (const q of P_) {
+    const s_ = shape(q.x.net, q.px, q.py, q.hit ? 5 : 4);
+    s_.setAttribute("fill", HEX[q.x.net]); s_.setAttribute("stroke", q.hit ? "#fff" : "var(--surf)"); s_.setAttribute("stroke-width", q.hit ? 1.5 : 1);
+    s_.setAttribute("opacity", q.hit ? 1 : .85); svg.append(s_);
+  }
+  const ring = S("circle", {r: 9, fill: "none", stroke: "#fff", "stroke-width": 1.5, opacity: 0}); svg.append(ring);
+  let near = null;
+  const find = ev => { const b = svg.getBoundingClientRect(), sx = W / b.width, mx = (ev.clientX - b.left) * sx, my = (ev.clientY - b.top) * sx;
+    let best = null, bd = 24 * sx * 24 * sx; for (const q of P_) { const d = (q.px - mx) ** 2 + (q.py - my) ** 2; if (d < bd) { bd = d; best = q; } } return best; };
+  svg.addEventListener("pointermove", ev => {
+    near = find(ev);
+    if (!near) { ring.setAttribute("opacity", 0); svg.style.cursor = ""; hideTip(); return; }
+    ring.setAttribute("cx", near.px); ring.setAttribute("cy", near.py); ring.setAttribute("opacity", 1); svg.style.cursor = near.x.url ? "pointer" : "";
+    const x = near.x, rows = [{c: HEX[x.net], l: "просмотры", v: N(x.v)}, {l: "от медианы", v: X(x.v / meds[grp(x)])}];
+    if (hasEng(x)) rows.push({l: "реакции · комм. · репосты", v: [x.re, x.co, x.sh].map(v => v == null ? "—" : N(v)).join(" · ")});
+    showTip(ev, x.net + " · " + x.fmt + " · " + ddmmyy(x.d), rows, x.t, x.url ? "нажмите — откроется публикация" : null);
+  });
+  svg.addEventListener("pointerleave", () => { ring.setAttribute("opacity", 0); hideTip(); near = null; });
+  svg.addEventListener("click", ev => { const q = find(ev); if (q && q.x.url) window.open(q.x.url, "_blank", "noopener"); });
+  box.replaceChildren(svg);
+}
+
+// ── что работает: сеть × формат ──
+function renderWorks(cur) {
+  const t = $("worksTbl"); t.replaceChildren();
+  const groups = [];
+  for (const n of NETS) for (const f of [...new Set(cur.filter(x => x.net === n).map(x => x.fmt))]) {
+    const a = cur.filter(x => x.net === n && x.fmt === f && x.v != null); if (!a.length) continue;
+    const md = median(a.map(x => x.v)), withE = a.filter(hasEng), best = a.reduce((b, x) => x.v > b.v ? x : b, a[0]);
+    groups.push({n, f, cnt: a.length, md, err: sum(withE.map(x => x.v)) ? sum(withE.map(eng)) / sum(withE.map(x => x.v)) : null,
+      hits: a.filter(x => x.v >= 2 * md).length / a.length, best, bestX: best.v / md});
+  }
+  if (!groups.length) { t.append(el("tbody", {}, el("tr", {}, el("td", {className: "empty", textContent: "Нет публикаций под эти фильтры."})))); return; }
+  const maxMd = Math.max(...groups.map(g => g.md));
+  t.append(el("thead", {}, el("tr", {}, ["Сеть", "Формат", "Публикаций", "Обычно набирает", "ERR", "Выстрелы", "Лучшая"].map((h, i) => el("th", {className: i > 1 && i < 6 ? "num" : "", textContent: h})))));
+  t.append(el("tbody", {}, groups.map(g => el("tr", {}, [
+    el("td", {}, el("span", {className: "tag"}, [el("i", {style: "background:" + COL[g.n]}), g.n])),
+    el("td", {textContent: g.f}),
+    el("td", {className: "num", textContent: N(g.cnt)}),
+    el("td", {className: "num"}, el("span", {className: "minibar"}, [el("i", {style: `width:${Math.round(g.md / maxMd * 90)}px;background:${HEX[g.n]}`}), N(g.md)])),
+    el("td", {className: "num", textContent: P(g.err)}),
+    el("td", {className: "num", textContent: g.cnt >= 5 ? P(g.hits, 0) : "мало данных"}),
+    el("td", {className: "title"}, g.best.url ? el("a", {href: g.best.url, target: "_blank", rel: "noopener", textContent: X(g.bestX) + " · " + g.best.t}) : X(g.bestX) + " · " + g.best.t),
+  ]))));
+}
+
+// ── день недели ──
+function renderWeekday(cur) {
+  const box = $("weekday"), W = Math.max(300, box.clientWidth), H = 200, m = {l: 40, r: 8, t: 18, b: 40};
+  const pts = cur.filter(x => x.v > 0), meds = {};
+  for (const g of new Set(pts.map(grp))) meds[g] = median(pts.filter(x => grp(x) === g).map(x => x.v));
+  const days = WD.map((l, i) => { const a = pts.filter(x => (new Date(x.d + "T00:00:00Z").getUTCDay() + 6) % 7 === i).map(x => x.v / meds[grp(x)]); return {l, n: a.length, v: a.length ? median(a) : null}; });
+  const ticks = niceTicks(Math.max(1.2, ...days.map(d => d.v || 0)), 3), ymax = ticks[ticks.length - 1];
+  const y = v => m.t + (H - m.t - m.b) * (1 - v / ymax);
+  const svg = S("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Публикации по дням недели"});
+  for (const t of ticks) { svg.append(S("line", {x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: "rgba(255,255,255," + (t ? .07 : .18) + ")"})); const tx = S("text", {x: m.l - 8, y: y(t) + 4, "text-anchor": "end"}); tx.textContent = X(t); svg.append(tx); }
+  svg.append(S("line", {x1: m.l, x2: W - m.r, y1: y(1), y2: y(1), stroke: "rgba(255,255,255,.35)", "stroke-dasharray": "3 4"}));
+  const bw = (W - m.l - m.r) / 7, barW = Math.min(44, bw * .62);
+  days.forEach((d, i) => {
+    const cx = m.l + bw * i + bw / 2, g = S("g", {tabindex: 0});
+    const hit = S("rect", {x: m.l + bw * i, y: m.t, width: bw, height: H - m.t - m.b, fill: "transparent"}); g.append(hit);
+    if (d.v != null) { const b = S("path", {d: topRound(cx - barW / 2, y(d.v), barW, y(0) - y(d.v), 4), fill: "var(--mint)", opacity: d.n < 3 ? .4 : .9}); g.append(b);
+      const lb = S("text", {x: cx, y: y(d.v) - 6, "text-anchor": "middle", style: "fill:var(--ink2)"}); lb.textContent = X(d.v); g.append(lb); }
+    const tx = S("text", {x: cx, y: H - 22, "text-anchor": "middle", style: "fill:var(--ink2)"}); tx.textContent = d.l; g.append(tx);
+    const tn = S("text", {x: cx, y: H - 7, "text-anchor": "middle"}); tn.textContent = bw > 60 ? d.n + " публ." : d.n; g.append(tn);
+    const show = ev => { hit.setAttribute("fill", "rgba(255,255,255,.05)"); showTip(ev, WD[i], [{c: "var(--mint)", l: "от обычного", v: X(d.v)}, {l: "публикаций", v: N(d.n)}]); };
+    g.addEventListener("pointermove", show);
+    g.addEventListener("focus", () => { const b = g.getBoundingClientRect(); show({clientX: b.right, clientY: b.top}); });
+    for (const e of ["pointerleave", "blur"]) g.addEventListener(e, () => { hit.setAttribute("fill", "transparent"); hideTip(); });
+    svg.append(g);
+  });
+  box.replaceChildren(svg);
+}
+
+// ── Instagram: сторис и посты ──
+function lineChart(box, rows, key, fmt) {
+  const W = Math.max(260, box.clientWidth), H = 190, m = {l: 46, r: 10, t: 12, b: 26};
+  const pts = rows.filter(w => w[key] != null);
+  if (pts.length < 2) { box.replaceChildren(el("div", {className: "empty", textContent: pts.length ? "Одна неделя — линии пока нет." : "Нет данных за период."})); return; }
+  const ticks = niceTicks(Math.max(...pts.map(w => w[key]))), ymax = ticks[ticks.length - 1];
+  const xs = i => m.l + (W - m.l - m.r) * i / (pts.length - 1), y = v => m.t + (H - m.t - m.b) * (1 - v / ymax);
+  const svg = S("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img"});
+  for (const t of ticks) { svg.append(S("line", {x1: m.l, x2: W - m.r, y1: y(t), y2: y(t), stroke: "rgba(255,255,255," + (t ? .07 : .18) + ")"})); const tx = S("text", {x: m.l - 8, y: y(t) + 4, "text-anchor": "end"}); tx.textContent = K(t); svg.append(tx); }
+  const every = Math.ceil(pts.length / Math.max(2, Math.floor((W - m.l) / 60)));
+  pts.forEach((w, i) => { if (i % every === 0 || i === pts.length - 1) { const tx = S("text", {x: xs(i), y: H - 8, "text-anchor": i === 0 ? "start" : i === pts.length - 1 ? "end" : "middle"}); tx.textContent = ddmm(w.from); svg.append(tx); } });
+  svg.append(S("path", {d: "M" + pts.map((w, i) => xs(i) + "," + y(w[key])).join("L"), fill: "none", stroke: HEX.Instagram, "stroke-width": 2, "stroke-linejoin": "round"}));
+  const hair = S("line", {y1: m.t, y2: H - m.b, stroke: "rgba(255,255,255,.3)", opacity: 0}), dot = S("circle", {r: 5, fill: HEX.Instagram, stroke: "var(--surf)", "stroke-width": 2, opacity: 0});
+  svg.append(hair, dot);
+  svg.addEventListener("pointermove", ev => {
+    const b = svg.getBoundingClientRect(), mx = (ev.clientX - b.left) * W / b.width;
+    const i = Math.max(0, Math.min(pts.length - 1, Math.round((mx - m.l) / (W - m.l - m.r) * (pts.length - 1)))), w = pts[i];
+    hair.setAttribute("x1", xs(i)); hair.setAttribute("x2", xs(i)); hair.setAttribute("opacity", 1);
+    dot.setAttribute("cx", xs(i)); dot.setAttribute("cy", y(w[key])); dot.setAttribute("opacity", 1);
+    showTip(ev, ddmmyy(w.from) + " – " + ddmmyy(w.to), fmt(w));
+  });
+  svg.addEventListener("pointerleave", () => { hair.setAttribute("opacity", 0); dot.setAttribute("opacity", 0); hideTip(); });
+  box.replaceChildren(svg);
+}
+function renderIG(r) {
+  const on = st.nets.includes("Instagram") && proj().ig.length;
+  $("s-ig").hidden = !on; if (!on) return;
+  const rows = proj().ig.filter(w => w.to >= r.start && w.from <= r.end).sort((a, b) => a.from < b.from ? -1 : 1);
+  const lastRet = rows.filter(w => w.st_ret != null).pop();
+  const tile = (k, n, u, c) => el("div", {className: "stat glass", style: "--c:var(--" + c + ")"}, [el("span", {className: "k", textContent: k}), el("span", {className: "n", textContent: n}), el("span", {className: "u", textContent: u})]);
+  const avg = (k) => { const a = rows.filter(w => w[k] != null); return a.length ? sum(a.map(w => w[k])) / a.length : null; };
+  $("igStats").replaceChildren(
+    tile("Сторис", N(sum(rows.map(w => w.st_n))), "за период", "pink"),
+    tile("Охват сторис", K(avg("st_avg")), "в среднем на одну", "purple"),
+    tile("Досматривают", lastRet ? P(lastRet.st_ret, 0) : "—", lastRet ? "сторис, неделя с " + ddmmyy(lastRet.from) : "собирается с 06.10.2026", "mint"),
+    tile("Охват постов", K(avg("p_avg")), "в среднем на один пост", "green"));
+  lineChart($("igSt"), rows, "st_avg", w => [{c: HEX.Instagram, l: "ср. охват сторис", v: N(w.st_avg)}, {l: "сторис", v: N(w.st_n)}, {l: "ответы", v: N(w.st_ans)}].concat(w.st_ret != null ? [{l: "досматривают", v: P(w.st_ret, 0)}] : []));
+  lineChart($("igPo"), rows, "p_avg", w => [{c: HEX.Instagram, l: "ср. охват поста", v: N(w.p_avg)}, {l: "постов", v: N(w.p_n)}, {l: "ERR", v: P(w.p_err)}, {l: "лучший", v: N(w.p_peak)}]);
+}
+
+// ── библиотека ──
+const LIBCOLS = [["d", "Дата"], ["net", "Сеть"], ["fmt", "Формат"], ["t", "Публикация"], ["v", "Просмотры", 1], ["re", "Реакции", 1], ["co", "Комм.", 1], ["sh", "Репосты", 1], ["sv", "Сохр.", 1], ["x", "× обычного", 1]];
+let libRows = [];
+function renderLib(cur) {
+  if (cur) { const meds = {}; for (const g of new Set(cur.map(grp))) meds[g] = median(cur.filter(x => grp(x) === g).map(x => x.v));
+    libRows = cur.map(x => Object.assign({}, x, {x: x.v != null && meds[grp(x)] ? x.v / meds[grp(x)] : null})); }
+  const q = st.q, rows = libRows.filter(x => !q || x.t.toLowerCase().includes(q));
+  const k = st.sort, dir = st.dir;
+  rows.sort((a, b) => { const va = a[k], vb = b[k]; if (va == null && vb == null) return 0; if (va == null) return 1; if (vb == null) return -1; return (va < vb ? -1 : va > vb ? 1 : 0) * dir; });
+  const t = $("libTbl"); t.replaceChildren();
+  t.append(el("thead", {}, el("tr", {}, LIBCOLS.map(([key, h, num]) => el("th", {className: (num ? "num " : "") + (key === k ? "on" : ""), "data-k": key, textContent: h + (key === k ? (dir < 0 ? " ↓" : " ↑") : ""),
+    onclick: () => { if (st.sort === key) st.dir = -st.dir; else { st.sort = key; st.dir = num || key === "d" ? -1 : 1; } save(); renderLib(); }})))));
+  const body = el("tbody");
+  for (const x of rows.slice(0, st.limit)) body.append(el("tr", {}, [
+    el("td", {className: "num", style: "text-align:left;white-space:nowrap", textContent: ddmmyy(x.d)}),
+    el("td", {}, el("span", {className: "tag"}, [el("i", {style: "background:" + COL[x.net]}), x.net])),
+    el("td", {className: "muted", textContent: x.fmt}),
+    el("td", {className: "title"}, x.url ? el("a", {href: x.url, target: "_blank", rel: "noopener", textContent: x.t}) : x.t),
+    ...["v", "re", "co", "sh", "sv"].map(f => el("td", {className: "num", textContent: N(x[f])})),
+    el("td", {className: "num" + (x.x >= 2 ? " hit" : " muted"), textContent: X(x.x)})]));
+  if (!rows.length) body.append(el("tr", {}, el("td", {colSpan: LIBCOLS.length, className: "empty", textContent: "Ничего не нашлось."})));
+  t.append(body);
+  $("moreBtn").hidden = rows.length <= st.limit;
+  $("moreBtn").textContent = "Показать ещё · осталось " + N(rows.length - st.limit);
+}
+
+function renderAll() {
+  hideTip();
+  renderChrome();
+  const r = range(), cur = pick(r.start, r.end), prev = st.days ? pick(r.pStart, r.pEnd) : null;
+  renderStats(cur, prev); renderAudience(r); renderTrend(cur, r); renderScatter(cur, r); renderWorks(cur); renderWeekday(cur); renderIG(r); renderLib(cur);
+  $("foot").replaceChildren(
+    el("p", {textContent: "Источник — таблица «Статистика соцсетей — Мария Мертл и Пранамув», данные от " + D.updated + ". Страница пересобрана " + D.built + ", обновляется раз в день."}),
+    el("p", {textContent: "ERR — реакции, комментарии и репосты, делённые на просмотры. Выстрел — публикация вдвое выше медианы своей сети (сторис сравниваются только со сторис). Пустые ячейки — сеть не отдаёт эту цифру, а не ноль."}));
+}
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(renderAll, 150); });
+renderAll();
+})();
+</script>
+</body>
+</html>

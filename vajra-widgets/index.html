@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Ваджра: виджеты</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght,SHRP@300..800,0..100&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="night-glass.css">
+<style>
+  :root{ --vj:#0f4a38; --vj2:#16624b; --crim:#e0457b; --sf:-apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", sans-serif; }
+
+  /* ── выбор ── */
+  .opt{display:grid; gap:14px; padding:18px; align-content:start; min-width:0}
+  .opt .head{display:flex; align-items:flex-start; gap:12px}
+  .opt .head h3{flex:1}
+  .opt .tag{font:500 11px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--ink3)}
+  .opt p.muted{font-size:14.5px}
+  .pick{appearance:none; -webkit-appearance:none; flex:none; width:28px; height:28px; border-radius:9px; border:1.5px solid var(--edge); background:rgba(255,255,255,.05); cursor:pointer; display:grid; place-items:center; margin-top:-2px}
+  .pick[type=radio]{border-radius:50%}
+  .pick:checked{background:var(--accent); border-color:var(--accent); box-shadow:0 0 16px color-mix(in srgb,var(--accent) 60%,transparent)}
+  .pick:checked::after{content:""; width:9px; height:5px; border:2.5px solid #00201e; border-top:0; border-right:0; transform:rotate(-45deg) translate(1px,-1px)}
+  .opt:has(.pick:checked){border-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+  .stage{display:grid; place-items:center; padding:18px 8px; border-radius:18px; background:rgba(0,0,0,.35); overflow:hidden}
+  .grid2{display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr)); gap:14px}
+  .now{font:500 11px/1 var(--mono); letter-spacing:.1em; text-transform:uppercase; color:var(--green)}
+
+  /* ── телефон ── */
+  .phone{position:relative; width:250px; height:520px; border-radius:42px; padding:10px; background:#1a1a1f; box-shadow:0 0 0 2px #2c2c33, 0 30px 70px rgba(0,0,0,.6)}
+  .scr{position:relative; width:100%; height:100%; border-radius:33px; overflow:hidden; font-family:var(--sf); color:#fff}
+  .wall-lock{background:radial-gradient(120% 70% at 30% 20%, #3b2a6b 0%, #1b1440 45%, #08070f 100%)}
+  .wall-home{background:radial-gradient(110% 80% at 70% 10%, #2a4f63 0%, #15283a 45%, #070b12 100%)}
+  .island{position:absolute; top:9px; left:50%; transform:translateX(-50%); width:84px; height:24px; border-radius:20px; background:#000; z-index:3}
+  .sb{position:absolute; top:12px; left:22px; right:20px; display:flex; justify-content:space-between; font-size:11px; font-weight:600; z-index:2}
+  .lk-date{position:absolute; top:46px; width:100%; text-align:center; font-size:13px; font-weight:600; opacity:.9}
+  .lk-inline{position:absolute; top:46px; width:100%; text-align:center; font-size:12.5px; font-weight:600; opacity:.95; display:flex; justify-content:center; gap:5px; align-items:center}
+  .lk-time{position:absolute; top:62px; width:100%; text-align:center; font-size:78px; font-weight:700; letter-spacing:-2px; line-height:1}
+  .lk-widgets{position:absolute; top:150px; left:0; right:0; display:flex; justify-content:center; gap:8px; padding:0 18px}
+  .lk-bottom{position:absolute; bottom:22px; left:26px; right:26px; display:flex; justify-content:space-between}
+  .ctl{width:44px; height:44px; border-radius:50%; background:rgba(255,255,255,.18); backdrop-filter:blur(10px); display:grid; place-items:center; font-size:13px; font-weight:700}
+  .homebar{position:absolute; bottom:8px; left:50%; transform:translateX(-50%); width:90px; height:4px; border-radius:3px; background:rgba(255,255,255,.8)}
+
+  /* виджеты экрана блокировки (монохромные, стекло) */
+  .acc{background:rgba(255,255,255,.16); backdrop-filter:blur(8px); border-radius:14px}
+  .acc-c{width:52px; height:52px; border-radius:50%; position:relative; display:grid; place-items:center}
+  .acc-c svg{position:absolute; inset:0}
+  .acc-c b{font-size:15px; font-weight:700}
+  .acc-r{flex:1; height:52px; padding:7px 10px; display:grid; align-content:center; gap:1px; min-width:0}
+  .acc-r .t{font-size:11px; opacity:.7; font-weight:600}
+  .acc-r .v{font-size:15px; font-weight:700; white-space:nowrap}
+  .acc-q{flex:1; height:52px; padding:6px 10px; display:grid; align-content:center; min-width:0}
+  .acc-q .q{font-size:10.5px; line-height:1.25; font-weight:600; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden}
+  .gem{display:inline-block; width:9px; height:9px; transform:rotate(45deg); background:currentColor; border-radius:2px}
+
+  /* домой */
+  .home-grid{position:absolute; top:46px; left:16px; right:16px; display:grid; grid-template-columns:repeat(4,1fr); gap:14px 0; justify-items:center}
+  .app{width:44px; height:44px; border-radius:11px; background:rgba(255,255,255,.14)}
+  .app.vj{background:linear-gradient(145deg,#1b6b52,#0b3527); display:grid; place-items:center; color:#ffb3cf}
+  .w{border-radius:20px; background:#f8f9fa; color:#14211c; padding:12px; box-shadow:0 8px 20px rgba(0,0,0,.35)}
+  .w-s{width:100px; height:100px; display:grid; align-content:space-between}
+  .w-m{width:218px; height:100px; display:grid; grid-template-columns:1fr auto; gap:8px}
+  .w-l{width:218px; height:218px; display:grid; align-content:space-between}
+  .w .cnt{font-size:30px; font-weight:250; line-height:1; letter-spacing:-1px}
+  .w .cnt small{font-size:11px; color:#6b7a73; font-weight:500; letter-spacing:0}
+  .w .bar100{height:5px; border-radius:3px; background:#e5e7eb; overflow:hidden}
+  .w .bar100 i{display:block; height:100%; width:37%; background:#22c55e}
+  .w .plus{border-radius:12px; background:var(--vj); color:#fff; font-size:13px; font-weight:700; display:grid; place-items:center; padding:7px 10px}
+  .w .quote{font-size:10.5px; line-height:1.3; color:#2a3a33; font-style:italic}
+  .w .src{font-size:9px; color:#8a958f}
+  .slots{display:grid; grid-template-columns:repeat(24,1fr); gap:2px}
+  .slots i{display:block; height:14px; border-radius:2px; background:#e5e7eb}
+
+  /* Live Activity и Dynamic Island */
+  .la{position:absolute; left:10px; right:10px; bottom:84px; border-radius:22px; padding:12px; background:rgba(28,28,32,.72); backdrop-filter:blur(14px); display:grid; gap:8px}
+  .la .row1{display:flex; align-items:center; gap:8px}
+  .la .big{font-size:26px; font-weight:300; letter-spacing:-1px}
+  .la .meta{font-size:10.5px; opacity:.7; line-height:1.3}
+  .la .btn1{margin-left:auto; border-radius:12px; background:var(--vj2); padding:8px 12px; font-size:13px; font-weight:700}
+  .la .q{font-size:10.5px; line-height:1.3; opacity:.9; font-style:italic}
+  .di{background:#000; border-radius:26px; color:#fff; font-family:var(--sf); display:flex; align-items:center}
+  .di-c{height:30px; padding:0 12px; gap:60px; font-size:12px; font-weight:700}
+  .di-c .g{color:#ff8fb8}
+  .di-e{width:240px; flex-direction:column; align-items:stretch; padding:14px 16px; gap:8px; border-radius:34px}
+  .di-e .r{display:flex; align-items:center; gap:10px}
+
+  /* StandBy */
+  .land{width:min(100%,420px); aspect-ratio:2.16/1; border-radius:30px; padding:9px; background:#1a1a1f; box-shadow:0 0 0 2px #2c2c33, 0 30px 70px rgba(0,0,0,.6)}
+  .land .scr{border-radius:22px; background:#000; display:grid; grid-template-columns:1fr 1fr; gap:10px; padding:16px; color:#ff6b6b}
+  .sb-ring{display:grid; place-items:center; position:relative}
+  .sb-q{display:grid; align-content:center; gap:6px; font-size:12px; line-height:1.35; color:#ff8a80}
+  .sb-q .s{font-size:10px; opacity:.6}
+
+  /* настройки «не гасить экран» */
+  .ios{width:min(100%,320px); border-radius:14px; background:#1c1c1e; font-family:var(--sf); font-size:14px; overflow:hidden}
+  .ios .it{display:flex; justify-content:space-between; align-items:center; padding:12px 14px; border-top:.5px solid #38383a}
+  .ios .it:first-child{border-top:0}
+  .ios .ck{color:#0a84ff; font-weight:700}
+  .ios-h{font-family:var(--sf); font-size:12px; color:#8e8e93; text-transform:uppercase; margin:0 0 6px 14px}
+  .ios-f{font-family:var(--sf); font-size:12px; color:#8e8e93; margin:6px 14px 0}
+
+  /* итог */
+  .sum{position:sticky; bottom:12px; z-index:9; display:flex; gap:12px; align-items:center; padding:12px 12px 12px 18px; border-radius:22px}
+  .sum .txt{flex:1; font-size:14px; color:var(--ink2); min-width:0}
+  .sum .txt b{color:var(--ink); font-weight:600}
+</style>
+</head>
+<body>
+<div class="orbs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="ring37" viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="5"/><circle cx="26" cy="26" r="22" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-dasharray="51 138.2" transform="rotate(-90 26 26)"/></symbol>
+</svg>
+
+<div class="page">
+  <nav class="nav glass">
+    <span class="logo"><i></i>Ваджра · виджеты</span>
+    <span class="links"><a href="#lock">Блокировка</a><a href="#home">Домой</a><a href="#live">Live Activity</a><a href="#standby">StandBy</a><a href="#awake">Экран</a><a href="#plus">Кнопка +1</a></span>
+  </nav>
+
+  <header class="hero">
+    <p class="label">Макеты · 20.10.2026</p>
+    <h1>Ваджра <strong>на экранах айфона</strong></h1>
+    <p class="lede">Всё, что можно сделать с виджетами и экраном. Отметь галочками, что берём, внизу нажми «Скопировать выбор» и пришли мне. Цитаты на макетах условные: настоящие придут из банка выдержек.</p>
+  </header>
+
+  <!-- ─────────── ЭКРАН БЛОКИРОВКИ ─────────── -->
+  <section class="section" id="lock">
+    <p class="label">1 · Экран блокировки</p>
+    <h2>Видно, <strong>не разблокируя</strong></h2>
+    <div class="grid2">
+      <article class="opt glass">
+        <div class="head"><h3>Что уже есть (билды 5–6)</h3></div>
+        <span class="now">уже работает</span>
+        <div class="stage">
+          <div class="phone"><div class="scr wall-lock">
+            <div class="island"></div>
+            <div class="lk-date">Вторник, 20 октября</div>
+            <div class="lk-time">9:41</div>
+            <div class="lk-widgets">
+              <div class="acc acc-c"><svg viewBox="0 0 52 52"><use href="#ring37"/></svg><b>37</b></div>
+              <div class="acc acc-r"><span class="t"><span class="gem"></span> Ваджра · 9:30</span><span class="v">37 из 100</span></div>
+            </div>
+            <div class="lk-bottom"><div class="ctl"><span class="gem" style="color:#ffb3cf"></span></div><div class="ctl">+1</div></div>
+            <div class="homebar"></div>
+          </div></div>
+        </div>
+        <p class="muted">Кольцо до 100, счёт со слотом, кнопка «+1» в нижнем углу вместо фонарика или камеры.</p>
+      </article>
+
+      <article class="opt glass">
+        <div class="head"><h3>Строка над часами: счёт и слот</h3><input class="pick" type="checkbox" data-k="Строка над часами: счёт" aria-label="Выбрать"></div>
+        <span class="tag">новое · маленькое</span>
+        <div class="stage">
+          <div class="phone"><div class="scr wall-lock">
+            <div class="island"></div>
+            <div class="lk-inline"><span class="gem"></span> 37 · слот 9:30 · ещё 63</div>
+            <div class="lk-time">9:41</div>
+            <div class="lk-widgets">
+              <div class="acc acc-c"><svg viewBox="0 0 52 52"><use href="#ring37"/></svg><b>37</b></div>
+              <div class="acc acc-r"><span class="t"><span class="gem"></span> Ваджра · 9:30</span><span class="v">37 из 100</span></div>
+            </div>
+            <div class="lk-bottom"><div class="ctl"><span class="gem" style="color:#ffb3cf"></span></div><div class="ctl">+1</div></div>
+            <div class="homebar"></div>
+          </div></div>
+        </div>
+        <p class="muted">Строка над часами, на месте даты. Место у этого виджета одно, туда помещается коротко.</p>
+      </article>
+
+      <article class="opt glass">
+        <div class="head"><h3>Строка над часами: начало цитаты</h3><input class="pick" type="checkbox" data-k="Строка над часами: цитата" aria-label="Выбрать"></div>
+        <span class="tag">новое · маленькое</span>
+        <div class="stage">
+          <div class="phone"><div class="scr wall-lock">
+            <div class="island"></div>
+            <div class="lk-inline"><span class="gem"></span> Здесь первые слова выдержки…</div>
+            <div class="lk-time">9:41</div>
+            <div class="lk-widgets">
+              <div class="acc acc-c"><svg viewBox="0 0 52 52"><use href="#ring37"/></svg><b>37</b></div>
+              <div class="acc acc-r"><span class="t"><span class="gem"></span> Ваджра · 9:30</span><span class="v">37 из 100</span></div>
+            </div>
+            <div class="lk-bottom"><div class="ctl"><span class="gem" style="color:#ffb3cf"></span></div><div class="ctl">+1</div></div>
+            <div class="homebar"></div>
+          </div></div>
+        </div>
+        <p class="muted">Над часами 4–6 слов выдержки. Меняется каждые 15 минут. Целиком не влезет: iOS даёт одну строку.</p>
+      </article>
+
+      <article class="opt glass">
+        <div class="head"><h3>Прямоугольный виджет с цитатой</h3><input class="pick" type="checkbox" data-k="Виджет блокировки: цитата" aria-label="Выбрать"></div>
+        <span class="tag">новое · заменяет счёт или рядом</span>
+        <div class="stage">
+          <div class="phone"><div class="scr wall-lock">
+            <div class="island"></div>
+            <div class="lk-date">Вторник, 20 октября</div>
+            <div class="lk-time">9:41</div>
+            <div class="lk-widgets">
+              <div class="acc acc-c"><svg viewBox="0 0 52 52"><use href="#ring37"/></svg><b>37</b></div>
+              <div class="acc acc-q"><span class="q">Здесь выдержка из банка: одна-две строки, на экране блокировки до трёх коротких строк</span></div>
+            </div>
+            <div class="lk-bottom"><div class="ctl"><span class="gem" style="color:#ffb3cf"></span></div><div class="ctl">+1</div></div>
+            <div class="homebar"></div>
+          </div></div>
+        </div>
+        <p class="muted">Каждый взгляд на телефон — напоминание. Длинные выдержки обрежутся на третьей строке, поэтому сюда идут только короткие (до ~90 знаков).</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ─────────── ДОМОЙ ─────────── -->
+  <section class="section" id="home">
+    <p class="label">2 · Экран «Домой»</p>
+    <h2>Первый экран <strong>после разблокировки</strong></h2>
+    <div class="grid2">
+      <article class="opt glass">
+        <div class="head"><h3>Маленький: счёт и «+1»</h3></div>
+        <span class="now">уже работает</span>
+        <div class="stage">
+          <div class="phone"><div class="scr wall-home">
+            <div class="island"></div>
+            <div class="home-grid">
+              <div class="w w-s" style="grid-column:1/3; justify-self:center"><div class="cnt">37 <small>/100</small></div><div class="bar100"><i></i></div><div class="plus">+1</div></div>
+              <div class="app"></div><div class="app"></div><div class="app"></div><div class="app"></div>
+              <div class="app vj"><span class="gem"></span></div><div class="app"></div><div class="app"></div><div class="app"></div><div class="app"></div><div class="app"></div><div class="app"></div><div class="app"></div>
+            </div>
+            <div class="homebar"></div>
+          </div></div>
+        </div>
+      </article>
+
+      <article class="opt glass">
+        <div class="head"><h3>Средний: цитата, счёт и «+1»</h3><input class="pick" type="checkbox" data-k="Домой: средний с цитатой" aria-label="Выбрать"></div>
+        <span class="tag">новое</span>
+        <div class="stage">
+          <div class="phone"><div class="scr wall-home">
+            <div class="island"></div>
+            <div class="home-grid">
+              <div class="w w-m" style="grid-column:1/5">
+                <div style="display:grid;align-content:space-between;min-width:0">
+                  <div class="quote">Здесь выдержка из банка: одна-две строки, до четырёх строк в виджете.</div>
+                  <div class="src">— Садхана</div>
+                </div>
+                <div style="display:grid;align-content:space-between;justify-items:end">
+                  <div class="cnt">37 <small>/100</small></div>
+                  <div class="plus">+1</div>
+                </div>
+              </div>
+              <div class="app"></div><div class="app"></div><div class="app"></div><div class="app"></div>
+              <div class="app vj"><span class="gem"></span></div><div class="app"></div><div class="app"></div><div class="app"></div>
+            </div>
+            <div class="homebar"></div>
+          </div></div>
+        </div>
+        <p class="muted">Главный вариант для «Домой». Цитата меняется каждые 15 минут вместе со слотом.</p>
+      </article>
+
+      <article class="opt glass">
+        <div class="head"><h3>Большой: цитата и день по слотам</h3><input class="pick" type="checkbox" data-k="Домой: большой с днём" aria-label="Выбрать"></div>
+        <span class="tag">новое</span>
+        <div class="stage">
+          <div class="phone"><div class="scr wall-home">
+            <div class="island"></div>
+            <div class="home-grid">
+              <div class="w w-l" style="grid-column:1/5">
+                <div style="display:flex;justify-content:space-between;align-items:flex-end"><div class="cnt">37 <small>/100</small></div><div class="plus">+1</div></div>
+                <div class="quote">Здесь выдержка из банка: одна-две строки, в большом виджете помещается целиком.</div>
+                <div class="src">— Т9, зан. 3.2 · Лама Питер</div>
+                <div class="slots" id="slots"></div>
+                <div class="bar100"><i></i></div>
+              </div>
+              <div class="app"></div><div class="app"></div><div class="app"></div><div class="app"></div>
+            </div>
+            <div class="homebar"></div>
+          </div></div>
+        </div>
+        <p class="muted">Полоса дня — 24 часа, цвет по количеству памятований в часе. Сразу видно, где были провалы.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ─────────── LIVE ACTIVITY ─────────── -->
+  <section class="section" id="live">
+    <p class="label">3 · Live Activity и Dynamic Island</p>
+    <h2>Постоянно <strong>на виду</strong></h2>
+    <div class="grid2">
+      <article class="opt glass">
+        <div class="head"><h3>«День практики» — плашка как у такси</h3><input class="pick" type="checkbox" data-k="Live Activity «день практики»" aria-label="Выбрать"></div>
+        <span class="tag">новое · самое заметное</span>
+        <div class="stage">
+          <div class="phone"><div class="scr wall-lock">
+            <div class="island"></div>
+            <div class="lk-date">Вторник, 20 октября</div>
+            <div class="lk-time">9:41</div>
+            <div class="la">
+              <div class="row1"><span class="gem" style="color:#ff8fb8"></span><span class="big">37</span><span class="meta">из 100<br>слот 9:30</span><span class="btn1">+1</span></div>
+              <div class="q">Здесь выдержка из банка, одна-две строки.</div>
+            </div>
+            <div class="lk-bottom"><div class="ctl"><span class="gem" style="color:#ffb3cf"></span></div><div class="ctl">+1</div></div>
+            <div class="homebar"></div>
+          </div></div>
+        </div>
+        <p class="muted">Висит на экране блокировки всё время, обновляется сразу после «+1». iOS снимает такие плашки примерно через 8–12 часов: утром включаешь одной кнопкой, днём при необходимости ещё раз. Могу заводить её автоматически при первом «+1» за день.</p>
+      </article>
+
+      <article class="opt glass">
+        <div class="head"><h3>Dynamic Island (та же функция)</h3></div>
+        <span class="tag">идёт вместе с Live Activity</span>
+        <div class="stage" style="gap:18px">
+          <div class="di di-c"><span class="g"><span class="gem"></span></span><span>37</span></div>
+          <div class="di di-e">
+            <div class="r"><span class="gem" style="color:#ff8fb8"></span><span style="font-size:24px;font-weight:300">37</span><span style="font-size:11px;opacity:.7">из 100 · слот 9:30</span><span style="margin-left:auto;background:var(--vj2);border-radius:12px;padding:7px 12px;font-weight:700;font-size:13px">+1</span></div>
+            <div style="font-size:11px;font-style:italic;opacity:.85;line-height:1.3">Здесь выдержка из банка, одна-две строки.</div>
+          </div>
+        </div>
+        <p class="muted">Сверху — свёрнутый вид у «чёлки», пока пользуешься другими приложениями. Снизу — развёрнутый, по долгому нажатию.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ─────────── STANDBY ─────────── -->
+  <section class="section" id="standby">
+    <p class="label">4 · StandBy</p>
+    <h2>Айфон на зарядке <strong>горизонтально</strong></h2>
+    <div class="grid2">
+      <article class="opt glass">
+        <div class="head"><h3>Ночник практики на столе или в машине</h3><input class="pick" type="checkbox" data-k="StandBy" aria-label="Выбрать"></div>
+        <span class="tag">идёт вместе с виджетами «Домой»</span>
+        <div class="stage">
+          <div class="land"><div class="scr">
+            <div class="sb-ring"><svg viewBox="0 0 52 52" width="120" height="120"><circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,107,107,.25)" stroke-width="4"/><circle cx="26" cy="26" r="22" fill="none" stroke="#ff6b6b" stroke-width="4" stroke-linecap="round" stroke-dasharray="51 138.2" transform="rotate(-90 26 26)"/></svg><span style="position:absolute;font:300 34px var(--sf)">37</span></div>
+            <div class="sb-q">Здесь выдержка из банка, одна-две строки, крупно.<span class="s">— Кхен Ринпоче</span></div>
+          </div></div>
+        </div>
+        <p class="muted">Ночью iOS сама делает экран красным, чтобы не слепил. Отдельной работы почти нет: это те же виджеты, iOS показывает их крупно.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ─────────── НЕ ГАСИТЬ ЭКРАН ─────────── -->
+  <section class="section" id="awake">
+    <p class="label">5 · Чтобы экран не гас</p>
+    <h2>Приложение <strong>не затухает</strong></h2>
+    <div class="grid2">
+      <article class="opt glass">
+        <div class="head"><h3>Переключатель в настройках Ваджры</h3></div>
+        <span class="tag">выбери один режим</span>
+        <div class="stage">
+          <div style="width:100%;display:grid;justify-items:center">
+            <div style="width:min(100%,320px)">
+              <p class="ios-h">Экран</p>
+              <div class="ios" id="awakeList">
+                <label class="it"><span>Как обычно (гаснет)</span><input class="pick" type="radio" name="awake" data-k="Экран: как обычно"></label>
+                <label class="it"><span>Не гасить, пока приложение открыто</span><input class="pick" type="radio" name="awake" data-k="Экран: не гасить, пока открыто"></label>
+                <label class="it"><span>Не гасить, пока идёт таймер 3:00</span><input class="pick" type="radio" name="awake" data-k="Экран: не гасить во время таймера"></label>
+                <label class="it"><span>Не гасить на зарядке</span><input class="pick" type="radio" name="awake" data-k="Экран: не гасить на зарядке"></label>
+              </div>
+              <p class="ios-f">Пока экран не гаснет, айфон не блокируется. Батарея уходит заметно быстрее, особенно в первом режиме.</p>
+            </div>
+          </div>
+        </div>
+        <p class="muted">Без переключателя: если айфон Pro, с Always-On, виджеты экрана блокировки и так видны постоянно в приглушённом виде, почти без расхода батареи. Для этого хватит виджетов из раздела 1.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ─────────── КНОПКА +1 ─────────── -->
+  <section class="section" id="plus">
+    <p class="label">6 · Кнопка «+1» вне приложения</p>
+    <h2>Тап или <strong>удержание</strong></h2>
+    <p class="lede">В приложении «+1» — удержание 3 секунды, против автомата. Кнопки в виджетах, на экране блокировки и в Пункте управления — это тап: iOS не умеет держать их 3 секунды.</p>
+    <div class="grid2">
+      <article class="opt glass">
+        <div class="head"><h3>(а) Тап засчитывает сразу</h3><input class="pick" type="radio" name="plus" data-k="+1 вне приложения: тап засчитывает"></div>
+        <span class="tag">как сейчас</span>
+        <p class="muted">Быстро, можно с заблокированного экрана. Но это обход удержания, легко снова уйти в автомат.</p>
+      </article>
+      <article class="opt glass">
+        <div class="head"><h3>(б) Тап открывает приложение на удержании</h3><input class="pick" type="radio" name="plus" data-k="+1 вне приложения: открывает удержание"></div>
+        <span class="tag">рекомендую</span>
+        <p class="muted">Нажал на виджет — сразу открывается главная кнопка (после Face ID). Держишь 3 секунды, как обычно. На секунду дольше, зато практика одна и та же везде.</p>
+      </article>
+      <article class="opt glass">
+        <div class="head"><h3>(в) Убрать «+1» из виджетов</h3><input class="pick" type="radio" name="plus" data-k="+1 вне приложения: убрать"></div>
+        <span class="tag">строже всего</span>
+        <p class="muted">Виджеты только напоминают: счёт и цитата. Отмечаешь только в приложении. Пинги-вопросы с кнопкой «Вспомнил +1» остаются: там ответ и есть памятование.</p>
+      </article>
+    </div>
+  </section>
+
+  <div class="sum glass" role="region" aria-label="Итог выбора">
+    <div class="txt" id="sumtxt">Ничего не выбрано</div>
+    <button class="btn solid" id="copy" style="padding:11px 18px;font-size:14.5px">Скопировать выбор</button>
+  </div>
+
+  <footer class="foot">Ваджра · макеты виджетов · 20.10.2026 · цитаты условные</footer>
+</div>
+
+<script>
+  // полоса дня: 24 часа, цвет по количеству
+  (function(){
+    var c = [0,0,0,0,0,0,1,3,5,2,4,1,0,2,3,1,0,2,4,3,2,1,0,0];
+    var el = document.getElementById('slots'); if(!el) return;
+    c.forEach(function(n){
+      var i = document.createElement('i');
+      i.style.background = n === 0 ? '#e5e7eb' : 'rgba(34,197,94,' + (0.25 + n * 0.15) + ')';
+      el.appendChild(i);
+    });
+  })();
+  var picks = Array.prototype.slice.call(document.querySelectorAll('.pick'));
+  function summary(){
+    var chosen = picks.filter(function(p){ return p.checked; }).map(function(p){ return p.dataset.k; });
+    document.getElementById('sumtxt').innerHTML = chosen.length ? '<b>' + chosen.length + '</b> · ' + chosen.join(' · ') : 'Ничего не выбрано';
+    return chosen;
+  }
+  picks.forEach(function(p){ p.addEventListener('change', summary); });
+  document.getElementById('copy').addEventListener('click', function(){
+    var chosen = summary();
+    var text = 'Ваджра, виджеты — выбор:\n' + (chosen.length ? chosen.map(function(s){ return '- ' + s; }).join('\n') : '- ничего');
+    var done = function(){ var b = document.getElementById('copy'); b.textContent = 'Скопировано'; setTimeout(function(){ b.textContent = 'Скопировать выбор'; }, 1800); };
+    if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, function(){ prompt('Скопируй:', text); }); }
+    else { prompt('Скопируй:', text); }
+  });
+</script>
+</body>
+</html>
